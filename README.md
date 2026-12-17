@@ -163,13 +163,19 @@ the OAuth client secret.
 
 ## 6. Use the app
 
-1. Select **Sign in with Google** and approve the requested access.
-2. Select **Choose spreadsheets**, pick one or more spreadsheets, and confirm
-   the selection.
+1. Select **Sign in with Google** in the top bar and approve the requested
+   access.
+2. After signing in, select **Choose spreadsheets** in the top bar, pick one or
+   more spreadsheets, and confirm the selection.
 3. Each spreadsheet's first tab must have the stock columns in the expected
    order in columns A:K. Connected spreadsheets are combined for searching.
-4. Enter a search term to find stocks. Use the selection controls to collect
-   the desired results.
+4. All loaded stocks appear when the search is blank. Enter a search term to
+   filter results, or open **Common terms** on the right to add a suggested
+   term. Select results with their checkboxes. Open **Label cart** in the
+   top-right corner to review, remove, or print labels.
+5. To reuse a collection, enter a name under **Save current cart as**. Saved
+   lists stay in this browser. Use **Add** to merge a saved list into the
+   current cart, or **Delete** to remove a saved list.
 
 ## Troubleshooting
 

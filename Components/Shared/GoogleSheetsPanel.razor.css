@@ -1,60 +1,272 @@
-.google-panel
+.google-toolbar
 {
-	margin: 0;
-	padding: 16px;
-	border: 1px solid #e2e2e2;
-	border-radius: 10px;
+	display: flex;
+	align-items: center;
+	gap: 9px;
+}
+
+.google-top-button
+{
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 9px;
+	min-height: 42px;
+	padding: 9px 13px;
+	border: 1px solid #d5ded5;
+	border-radius: 9px;
 	background: #fff;
+	color: #354638;
+	font: inherit;
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+	transition: background 0.14s ease, border-color 0.14s ease;
 }
 
-.google-panel h2
+.google-top-button:hover:not(:disabled)
+{
+	border-color: #9dc6a4;
+	background: #f2f7f2;
+}
+
+.google-top-button[hidden]
+{
+	display: none;
+}
+
+.google-sign-in
+{
+	border-color: #cfe0d1;
+	background: #e8f4e9;
+	color: #28683a;
+}
+
+.google-sign-in:hover:not(:disabled)
+{
+	border-color: #9dc6a4;
+	background: #dceedd;
+}
+
+.google-top-button:disabled
+{
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+
+.google-sheet-count
+{
+	display: inline-grid;
+	min-width: 21px;
+	height: 21px;
+	place-items: center;
+	padding: 0 5px;
+	border-radius: 999px;
+	background: #edf2ed;
+	color: #556b59;
+	font-size: 11px;
+}
+
+.sheets-dialog-backdrop
+{
+	position: fixed;
+	z-index: 1100;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	overflow-y: auto;
+	padding: 24px 16px;
+	background: rgb(18 28 20 / 44%);
+}
+
+.sheets-dialog-backdrop[hidden]
+{
+	display: none;
+}
+
+.sheets-dialog
+{
+	width: min(520px, 100%);
+	max-height: min(720px, calc(100vh - 48px));
+	overflow-y: auto;
+	padding: 22px;
+	border: 1px solid #e0e8e0;
+	border-radius: 14px;
+	background: #fff;
+	box-shadow: 0 18px 56px rgb(0 0 0 / 24%);
+}
+
+.sheets-dialog-header
+{
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 16px;
+	margin-bottom: 17px;
+}
+
+.sheets-dialog-header h2
 {
 	margin: 0;
-	font-size: 17px;
-	font-weight: 600;
+	color: #263d2b;
+	font-size: 19px;
+	font-weight: 650;
 }
 
-.google-actions
+.sheets-dialog-header p
+{
+	margin: 6px 0 0;
+	color: #758076;
+	font-size: 12px;
+}
+
+.sheets-dialog-close
+{
+	display: grid;
+	width: 32px;
+	height: 32px;
+	flex-shrink: 0;
+	place-items: center;
+	border: 1px solid #e0e5e0;
+	border-radius: 50%;
+	background: #fff;
+	color: #566157;
+	font: inherit;
+	font-size: 22px;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.sheets-dialog-close:hover
+{
+	background: #f2f5f2;
+}
+
+.sheets-dialog-actions
 {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
-	margin: 12px 0;
+	margin-bottom: 18px;
 }
 
-.linked-sheets-label
+.sheets-dialog-actions .action-button
 {
-	display: block;
-	margin: 12px 0 6px;
-	color: #555;
-	font-size: 12px;
+	border-color: #347b45;
+	background: #347b45;
+	color: #fff;
+}
+
+.sheets-dialog-actions .action-button:hover:not(:disabled)
+{
+	background: #28683a;
+}
+
+.sheets-empty
+{
+	margin: 14px 0;
+	padding: 17px;
+	border: 1px dashed #d2ddd3;
+	border-radius: 9px;
+	color: #758076;
+	font-size: 13px;
+	text-align: center;
+}
+
+.connected-sheets
+{
+	display: grid;
+	gap: 8px;
+	max-height: 280px;
+	overflow-y: auto;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.connected-sheets li
+{
+	padding: 10px 12px;
+	border: 1px solid #e4e9e4;
+	border-radius: 8px;
+	background: #fbfcfb;
+}
+
+.connected-sheets label
+{
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	cursor: pointer;
+}
+
+.connected-sheets input
+{
+	flex-shrink: 0;
+	margin: 3px 0 0;
+	accent-color: #438d50;
+}
+
+.connected-sheet-copy
+{
+	display: grid;
+	min-width: 0;
+	gap: 4px;
+}
+
+.connected-sheet-copy strong
+{
+	overflow-wrap: anywhere;
+	color: #334536;
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.connected-sheet-copy > span
+{
+	color: #788078;
+	font-size: 11px;
+}
+
+.remove-sheets-button
+{
+	margin-top: 10px;
 }
 
 .google-help
 {
-	margin: 0 0 6px;
+	margin: 14px 0 0;
 	color: #777;
 	font-size: 12px;
-}
-
-.linked-sheets
-{
-	display: block;
-	width: 100%;
-	min-height: 58px;
-	margin-bottom: 8px;
-	padding: 6px;
-	border: 1px solid #d5d5d5;
-	border-radius: 6px;
-	background: #fff;
-	color: #222;
-	font: inherit;
-	font-size: 13px;
+	line-height: 1.5;
 }
 
 .google-status
 {
 	margin: 10px 0 0;
-	color: #666;
+	color: #536f58;
 	font-size: 12px;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+
+@media (max-width: 560px)
+{
+	.google-toolbar
+	{
+		gap: 6px;
+	}
+
+	.google-top-button
+	{
+		min-height: 38px;
+		gap: 6px;
+		padding: 8px 9px;
+		font-size: 12px;
+	}
+
+	.sheets-dialog
+	{
+		padding: 18px;
+	}
 }

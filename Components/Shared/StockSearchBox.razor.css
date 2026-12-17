@@ -1,84 +1,13 @@
 .search-area
 {
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
-	margin-bottom: 22px;
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: start;
+	gap: 10px;
 	width: 100%;
 	min-width: 0;
-}
-
-.common-terms
-{
-	width: 100%;
-	min-width: 0;
-	min-height: 105px;
-	padding: 14px 16px;
-	background: #fff;
-	border: 1px solid #e2e2e2;
-	border-radius: 10px;
-	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
-}
-
-.terms-title
-{
-	margin-bottom: 10px;
-	color: #888;
-	font-size: 11px;
-	font-weight: 600;
-	text-transform: uppercase;
-	letter-spacing: 0.6px;
-}
-
-#commonTerms
-{
-	display: flex;
-	flex-wrap: wrap;
-	align-content: flex-start;
-	gap: 7px;
-	min-width: 0;
-}
-
-.common-term
-{
-	padding: 6px 10px;
-	border: 1px solid #bbb;
-	border-radius: 6px;
-	background: #e8e8e8;
-	color: #222;
-	font-family: inherit;
-	font-size: 12px;
-	cursor: pointer;
-	transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
-}
-
-.common-term:hover
-{
-	background: #f0f0f0;
-}
-
-.common-term:active
-{
-	background: #e8e8e8;
-}
-
-.common-term.selected
-{
-	background: #e5f4e8;
-	border-color: #6fba7b;
-	color: #26733a;
-}
-
-.common-term.selected:hover
-{
-	background: #d9efdd;
-	border-color: #58a967;
-}
-
-.loading-terms
-{
-	color: #aaa;
-	font-size: 12px;
+	margin-bottom: 16px;
 }
 
 .search-wrapper
@@ -107,8 +36,8 @@
 
 .search-box:focus-within
 {
-	border-color: #999;
-	box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.06);
+	border-color: #8cae91;
+	box-shadow: 0 0 0 3px rgb(76 132 85 / 12%);
 }
 
 #searchTokens
@@ -126,10 +55,10 @@
 	gap: 5px;
 	max-width: 100%;
 	padding: 5px 8px;
-	background: #e5f4e8;
-	border: 1px solid #6fba7b;
+	border: 1px solid #cfe0d1;
 	border-radius: 6px;
-	color: #26733a;
+	background: #eaf4eb;
+	color: #28683a;
 	font-size: 12px;
 	line-height: 1;
 	user-select: none;
@@ -174,4 +103,139 @@
 #searchInput::placeholder
 {
 	color: #aaa;
+}
+
+.common-terms
+{
+	position: relative;
+	min-width: 0;
+}
+
+.common-terms-toggle
+{
+	display: flex;
+	min-height: 50px;
+	align-items: center;
+	gap: 8px;
+	padding: 0 11px;
+	border: 1px solid #d5ded5;
+	border-radius: 9px;
+	background: #fff;
+	color: #4a5d4d;
+	font: inherit;
+	font-size: 12px;
+	font-weight: 600;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.common-terms-toggle:hover:not(:disabled),
+.common-terms-toggle[aria-expanded="true"]
+{
+	border-color: #9dc6a4;
+	background: #f3f8f3;
+}
+
+.common-terms-toggle:disabled
+{
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+
+.common-terms-count
+{
+	display: inline-grid;
+	min-width: 21px;
+	height: 21px;
+	place-items: center;
+	padding: 0 5px;
+	border-radius: 999px;
+	background: #edf2ed;
+	color: #556b59;
+	font-size: 11px;
+}
+
+.common-terms-chevron
+{
+	width: 14px;
+	height: 14px;
+	fill: none;
+	stroke: currentColor;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	stroke-width: 1.5;
+	transition: transform 0.15s ease;
+}
+
+.common-terms-chevron.is-open
+{
+	transform: rotate(180deg);
+}
+
+.common-terms-popover
+{
+	position: absolute;
+	z-index: 20;
+	top: calc(100% + 8px);
+	right: 0;
+	width: min(300px, calc(100vw - 32px));
+	max-height: min(58vh, 480px);
+	overflow-y: auto;
+	padding: 12px;
+	border: 1px solid #dfe7df;
+	border-radius: 11px;
+	background: #fff;
+	box-shadow: 0 12px 32px rgb(22 42 25 / 16%);
+}
+
+.terms-title
+{
+	margin: 2px 3px 9px;
+	color: #778078;
+	font-size: 11px;
+	line-height: 1.4;
+}
+
+#commonTerms
+{
+	display: grid;
+	gap: 5px;
+}
+
+.common-term
+{
+	width: 100%;
+	padding: 7px 8px;
+	border: 1px solid transparent;
+	border-radius: 6px;
+	background: #f6f8f6;
+	color: #36483a;
+	font-family: inherit;
+	font-size: 12px;
+	text-align: left;
+	overflow-wrap: anywhere;
+	cursor: pointer;
+	transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.common-term:hover
+{
+	border-color: #cfe0d1;
+	background: #edf5ee;
+}
+
+@media (max-width: 600px)
+{
+	.search-area
+	{
+		gap: 6px;
+	}
+
+	.common-terms-toggle
+	{
+		gap: 5px;
+		padding: 0 8px;
+		font-size: 11px;
+	}
 }

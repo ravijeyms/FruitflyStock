@@ -13,67 +13,113 @@
 @*
     GOOGLE SHEETS PANEL
     Pseudocode:
-    - Render sign-in, picker, connected-sheet list, removal controls, and status.
+    - Render the top-bar sign-in and spreadsheet controls.
+    - Show connected sheets, removal controls, sign-out, and status in a popup.
     - Load the small JS module that must call Google's browser SDK.
     - Receive picked spreadsheet IDs from JS, read their data through the C# service,
       then publish the combined stocks to the parent.
     Purpose: isolate external Google workflows from app search and selection behavior.
 *@
-<section class="google-panel" aria-labelledby="googlePanelTitle">
-    <h2 id="googlePanelTitle">Google Sheets</h2>
+<div class="google-toolbar">
+    <button id="googleSignIn"
+            class="google-top-button google-sign-in"
+            type="button"
+            hidden="@IsSignedIn">
+        Sign in with Google
+    </button>
 
-    <div class="google-actions">
-        <button id="googleSignIn" class="action-button" type="button">
-            @(IsSignedIn ? "Sign out of Google" : "Sign in with Google")
-        </button>
+    <button class="google-top-button google-sheets-trigger"
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded="@IsSheetsDialogOpen"
+            aria-controls="sheetsDialog"
+            disabled="@(!IsSignedIn)"
+            @onclick="ToggleSheetsDialog">
+        <span>Choose spreadsheets</span>
+        <span class="google-sheet-count">@ConnectedSheets.Count</span>
+    </button>
+</div>
 
-        <button id="chooseSheets"
-                class="action-button"
-                type="button"
-                disabled="@(!IsSignedIn)">
-            Choose spreadsheets
-        </button>
-    </div>
+<div class="sheets-dialog-backdrop"
+     hidden="@(!IsSheetsDialogOpen)"
+     @onclick="CloseSheetsDialog">
+    <section id="sheetsDialog"
+             class="sheets-dialog"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="sheetsDialogTitle"
+             @onclick:stopPropagation="true">
+        <header class="sheets-dialog-header">
+            <div>
+                <h2 id="sheetsDialogTitle">Connected spreadsheets</h2>
+                <p>All connected sheets are included in search.</p>
+            </div>
+            <button class="sheets-dialog-close"
+                    type="button"
+                    aria-label="Close spreadsheet panel"
+                    @onclick="CloseSheetsDialog">
+                &times;
+            </button>
+        </header>
 
-    <label class="linked-sheets-label" for="linkedSheets">
-        Connected spreadsheets (all are included in search)
-    </label>
+        <div class="sheets-dialog-actions">
+            <button id="chooseSheets"
+                    class="action-button"
+                    type="button"
+                    disabled="@(!IsSignedIn)">
+                Open Google Picker
+            </button>
+            <button id="googleSignOut"
+                    class="secondary-button"
+                    type="button"
+                    hidden="@(!IsSignedIn)">
+                Sign out
+            </button>
+        </div>
 
-    <p class="google-help">
-        Each spreadsheet's first tab should use the same stock columns in A:K order.
-    </p>
-
-    <select id="linkedSheets"
-            class="linked-sheets"
-            multiple
-            size="3"
-            aria-label="Connected spreadsheets"
-            @onchange="OnLinkedSheetsChanged">
         @if (ConnectedSheets.Count == 0)
         {
-            <option disabled>No spreadsheets linked</option>
+            <p class="sheets-empty">No spreadsheets connected yet.</p>
         }
         else
         {
-            @foreach (var sheet in ConnectedSheets)
-            {
-                <option value="@sheet.Id">@sheet.Name (@sheet.StockCount stocks)</option>
-            }
+            <ul class="connected-sheets">
+                @foreach (var sheet in ConnectedSheets)
+                {
+                    <li>
+                        <label>
+                            <input type="checkbox"
+                                   checked="@SelectedSheets.Contains(sheet.Id)"
+                                   aria-label="Select @sheet.Name for removal"
+                                   @onchange="args => ToggleSelectedSheet(
+                                       sheet.Id,
+                                       args.Value is true)" />
+                            <span class="connected-sheet-copy">
+                                <strong>@sheet.Name</strong>
+                                <span>@sheet.StockCount stocks</span>
+                            </span>
+                        </label>
+                    </li>
+                }
+            </ul>
+
+            <button id="removeSheets"
+                    class="secondary-button remove-sheets-button"
+                    type="button"
+                    disabled="@(SelectedSheets.Count == 0)"
+                    @onclick="RemoveSelectedSheets">
+                Remove selected spreadsheets
+            </button>
         }
-    </select>
 
-    <button id="removeSheets"
-            class="secondary-button"
-            type="button"
-            disabled="@(SelectedSheets.Count == 0)"
-            @onclick="RemoveSelectedSheets">
-        Remove selected spreadsheets
-    </button>
-
-    <p id="googleStatus" class="google-status" role="status" aria-live="polite">
-        @Status
-    </p>
-</section>
+        <p class="google-help">
+            Each spreadsheet's first tab should use the stock columns in A:K order.
+        </p>
+        <p id="googleStatus" class="google-status" role="status" aria-live="polite">
+            @Status
+        </p>
+    </section>
+</div>
 
 @code {
     // ===== Parent contract and component state =====
@@ -88,6 +134,7 @@
     private readonly List<string> SelectedSheets = [];
     private string Status = "";
     private bool IsSignedIn;
+    private bool IsSheetsDialogOpen;
     private string _oauthState = CreateOAuthState();
     private IJSObjectReference? _googleModule;
     private DotNetObjectReference<GoogleSheetsPanel>? _dotNetReference;
@@ -156,6 +203,7 @@
     {
         await OAuthService.ClearSessionAsync();
         IsSignedIn = false;
+        IsSheetsDialogOpen = false;
         ConnectedSheets.Clear();
         SelectedSheets.Clear();
         Status = "Signed out of Google.";
@@ -229,12 +277,24 @@
     // - Capture selected IDs from the multi-select.
     // - Remove selected sheets when requested and publish all remaining stock rows.
     // The notify helper keeps the same flattened-stock contract for linking/removal/sign-out.
-    private void OnLinkedSheetsChanged(ChangeEventArgs args)
+    private void ToggleSheetsDialog() =>
+        IsSheetsDialogOpen = !IsSheetsDialogOpen;
+
+    private void CloseSheetsDialog() =>
+        IsSheetsDialogOpen = false;
+
+    private void ToggleSelectedSheet(string sheetId, bool isSelected)
     {
-        SelectedSheets.Clear();
-        if (args.Value is string[] values)
+        if (isSelected)
         {
-            SelectedSheets.AddRange(values);
+            if (!SelectedSheets.Contains(sheetId, StringComparer.Ordinal))
+            {
+                SelectedSheets.Add(sheetId);
+            }
+        }
+        else
+        {
+            SelectedSheets.Remove(sheetId);
         }
     }
 

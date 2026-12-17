@@ -4,19 +4,23 @@
 @*
     ===== Results rendering =====
     Pseudocode:
-    - If a query exists and there are no matching stocks, show the empty state.
-    - Otherwise, if stocks exist, render one shared column header and one row per stock.
+    - If there are no stocks, show guidance appropriate to the search state.
+    - Otherwise, render one shared column header and one row per stock.
     - For each row, derive a stable key, reflect pending-selection state in its checkbox,
       report checkbox changes to the parent, and highlight query terms in every cell.
     Purpose: keep result presentation in this component while leaving search and
     selection state ownership in the parent component.
 *@
 <div id="results">
-    @if (HasSearchQuery && Stocks.Count == 0)
+    @if (Stocks.Count == 0)
     {
-        <div class="no-results">No stocks found.</div>
+        <div class="no-results">
+            @(HasSearchQuery
+                ? "No stocks found."
+                : "Connect a spreadsheet to browse stocks.")
+        </div>
     }
-    else if (Stocks.Count > 0)
+    else
     {
         <div class="stock stock-header">
             <div class="stock-cell stock-select-cell" title="Select stocks"></div>

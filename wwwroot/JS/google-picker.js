@@ -29,6 +29,7 @@ export function initialize(
 ) {
     const signInButton = document.getElementById("googleSignIn");
     const pickerButton = document.getElementById("chooseSheets");
+    const signOutButton = document.getElementById("googleSignOut");
     let accessToken;
     let oauthState = initialOAuthState;
     let authInProgress = false;
@@ -236,6 +237,11 @@ export function initialize(
         }
     }
 
+    async function handleSignOut() {
+        await dotNetReference.invokeMethodAsync("OnGoogleSignedOut");
+        accessToken = undefined;
+    }
+
     async function handleChooseSheets() {
         if (!accessToken) {
             return;
@@ -299,11 +305,20 @@ export function initialize(
         });
     };
 
+    const handleSignOutSafely = () => {
+        handleSignOut().catch(async error => {
+            console.error(error);
+            await updateStatus(`Unable to sign out of Google: ${error.message}`);
+        });
+    };
+
     signInButton.addEventListener("click", handleSignInSafely);
     pickerButton.addEventListener("click", handleChooseSheetsSafely);
+    signOutButton.addEventListener("click", handleSignOutSafely);
     disposeHandlers = () => {
         signInButton.removeEventListener("click", handleSignInSafely);
         pickerButton.removeEventListener("click", handleChooseSheetsSafely);
+        signOutButton.removeEventListener("click", handleSignOutSafely);
     };
 
     if (!isConfigured()) {

@@ -7,30 +7,6 @@
     Purpose: own search-input interaction while leaving stock searching to the page/service.
 *@
 <div class="search-area">
-    <div class="common-terms">
-        <div class="terms-title">
-            Common Terms
-        </div>
-
-        <div id="commonTerms">
-            @if (CommonTerms.Count == 0)
-            {
-                <div class="loading-terms">Connect a spreadsheet to see common terms.</div>
-            }
-            else
-            {
-                @foreach (var term in CommonTerms)
-                {
-                    <button class="common-term"
-                            type="button"
-                            @onclick="() => AddSearchToken(term)">
-                        @term
-                    </button>
-                }
-            }
-        </div>
-    </div>
-
     <div class="search-wrapper">
         <div id="searchBox" class="search-box">
             <div id="searchTokens">
@@ -62,6 +38,38 @@
                    @onkeydown="HandleSearchKeyDown" />
         </div>
     </div>
+
+    <aside class="common-terms">
+        <button class="common-terms-toggle"
+                type="button"
+                aria-expanded="@IsCommonTermsOpen"
+                aria-controls="commonTerms"
+                disabled="@(CommonTerms.Count == 0)"
+                @onclick="ToggleCommonTerms">
+            <span>Common terms</span>
+            <span class="common-terms-count">@CommonTerms.Count</span>
+            <svg class="common-terms-chevron @(IsCommonTermsOpen ? "is-open" : "")"
+                 viewBox="0 0 16 16"
+                 aria-hidden="true">
+                <path d="m4 6 4 4 4-4" />
+            </svg>
+        </button>
+
+        @if (IsCommonTermsOpen)
+        {
+            <div id="commonTerms" class="common-terms-popover" role="region" aria-label="Common terms">
+                <div class="terms-title">Click a term to add it to your search</div>
+                @foreach (var term in CommonTerms)
+                {
+                    <button class="common-term"
+                            type="button"
+                            @onclick="() => AddSearchToken(term)">
+                        @term
+                    </button>
+                }
+            </div>
+        }
+    </aside>
 </div>
 
 @code {
@@ -79,6 +87,7 @@
     private readonly List<string> SearchTokens = [];
     private string SearchText = "";
     private ElementReference SearchInput;
+    private bool IsCommonTermsOpen;
 
     // ===== Search input and token interactions =====
     // Pseudocode:
@@ -93,6 +102,9 @@
         SearchText = args.Value?.ToString() ?? "";
         await NotifyQueryChanged();
     }
+
+    private void ToggleCommonTerms() =>
+        IsCommonTermsOpen = !IsCommonTermsOpen;
 
     private async Task HandleSearchKeyDown(KeyboardEventArgs args)
     {

@@ -17,29 +17,32 @@
     the markup and interaction for one feature.
 *@
 <div class="container">
-    <h1>Fly Stock Search</h1>
-    <p class="subtitle">Search the available Drosophila stocks.</p>
+    <header class="page-header">
+        <div>
+            <h1>Fly Stock Search</h1>
+            <p class="subtitle">Search the available Drosophila stocks.</p>
+        </div>
 
-    <div class="page-columns">
-        <div class="left-column">
+        <div class="header-actions">
             <GoogleSheetsPanel StocksChanged="OnStocksChanged" />
 
-            <StockSelectionPanel SelectedStocks="SelectedStocks"
-                                 PendingStocks="PendingStocks"
-                                 AddToSelection="AddPendingStocks"
-                                 ClearSelectedStocks="ClearSelection"
-                                 RemoveStock="RemoveFromSelection" />
+            <LabelCart SelectedStocks="SelectedStocks"
+                       PendingStocks="PendingStocks"
+                       AddToSelection="AddPendingStocks"
+                       AddSavedStocks="AddSavedStocks"
+                       RemoveStock="RemoveFromCart"
+                       ClearSelection="ClearCart" />
         </div>
+    </header>
 
-        <div class="right-column">
-            <StockSearchBox CommonTerms="CommonTerms"
-                            QueryChanged="OnQueryChanged" />
+    <div class="page-columns">
+        <StockSearchBox CommonTerms="CommonTerms"
+                        QueryChanged="OnQueryChanged" />
 
-            <StockResults Stocks="SearchResults"
-                          PendingStockKeys="PendingStockKeys"
-                          Query="SearchQuery"
-                          StockSelectionChanged="OnStockSelectionChanged" />
-        </div>
+        <StockResults Stocks="SearchResults"
+                      PendingStockKeys="PendingStockKeys"
+                      Query="@SearchQuery"
+                      StockSelectionChanged="OnStockSelectionChanged" />
     </div>
 </div>
 
@@ -115,28 +118,42 @@
         return Task.CompletedTask;
     }
 
-    private Task RemoveFromSelection(string key)
+    private Task RemoveFromCart(string key)
     {
         SelectedStocks.Remove(key);
+        PendingStocks.Remove(key);
         return Task.CompletedTask;
     }
 
-    private Task ClearSelection()
+    private Task ClearCart()
     {
         SelectedStocks.Clear();
+        PendingStocks.Clear();
+        return Task.CompletedTask;
+    }
+
+    private Task AddSavedStocks(IReadOnlyList<FlyStock> stocks)
+    {
+        foreach (var stock in stocks)
+        {
+            var key = GetStockKey(stock);
+            SelectedStocks[key] = stock;
+            PendingStocks.Remove(key);
+        }
+
         return Task.CompletedTask;
     }
 
     // ===== Derived search results and stock identity =====
     // Pseudocode:
-    // - If the query is blank, show no result rows.
+    // - If the query is blank, show all loaded stocks.
     // - Otherwise search the current stocks, deduplicate equivalent column values, and
-    //   materialize the result list for rendering.
+    //   materialize the filtered results for rendering.
     // - Serialize the ordered column values to get a consistent identity across components.
     private void UpdateSearchResults()
     {
         SearchResults = string.IsNullOrWhiteSpace(SearchQuery)
-            ? []
+            ? Stocks
             : StockSearchService.Search(Stocks, SearchQuery)
                 .DistinctBy(GetStockKey, StringComparer.Ordinal)
                 .ToList();

@@ -1,0 +1,379 @@
+@using System.Text.Json
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<button class="cart-trigger"
+        type="button"
+        aria-label="Open label cart, @CartItems.Count labels"
+        aria-haspopup="dialog"
+        aria-expanded="@IsOpen"
+        aria-controls="labelCartDrawer"
+        @onclick="OpenDrawer">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L22 8H6" />
+        <circle cx="10" cy="20" r="1" />
+        <circle cx="18" cy="20" r="1" />
+    </svg>
+    <span>Label cart</span>
+    <span class="cart-badge">@CartItems.Count</span>
+</button>
+
+@if (IsOpen)
+{
+    <button class="cart-backdrop"
+            type="button"
+            aria-label="Close label cart"
+            @onclick="CloseDrawer"></button>
+
+    <aside id="labelCartDrawer"
+           class="cart-drawer"
+           role="dialog"
+           aria-modal="true"
+           aria-labelledby="labelCartTitle">
+        <header class="cart-header">
+            <div>
+                <h2 id="labelCartTitle">Label cart</h2>
+                <p>@CartItems.Count label@(CartItems.Count == 1 ? "" : "s") ready to print</p>
+            </div>
+            <button class="cart-close"
+                    type="button"
+                    aria-label="Close label cart"
+                    @onclick="CloseDrawer">
+                &times;
+            </button>
+        </header>
+
+        <div class="cart-content">
+            <section class="cart-section" aria-labelledby="currentLabelsTitle">
+                <div class="cart-section-heading">
+                    <h3 id="currentLabelsTitle">Current labels</h3>
+                    <span>@CartItems.Count</span>
+                </div>
+
+                @if (CartItems.Count == 0)
+                {
+                    <p class="cart-empty">Select stocks from the results to add labels here.</p>
+                }
+                else
+                {
+                    @if (PendingStocks.Count > 0)
+                    {
+                        <button class="secondary-button cart-add-pending"
+                                type="button"
+                                @onclick="AddPendingSelection">
+                            Add checked results to cart
+                        </button>
+                    }
+
+                    <ul class="cart-items">
+                        @foreach (var (key, stock) in CartItems)
+                        {
+                            <li class="cart-item">
+                                <div class="cart-item-copy">
+                                    <strong>@StockLabel(stock)</strong>
+                                    @if (!string.IsNullOrWhiteSpace(stock.Genotype))
+                                    {
+                                        <span>@stock.Genotype</span>
+                                    }
+                                </div>
+                                <button class="cart-remove"
+                                        type="button"
+                                        aria-label="Remove @StockLabel(stock) from cart"
+                                        @onclick="() => RemoveStock.InvokeAsync(key)">
+                                    Remove
+                                </button>
+                            </li>
+                        }
+                    </ul>
+
+                    <button class="cart-clear"
+                            type="button"
+                            @onclick="ClearSelection">
+                        Clear cart
+                    </button>
+                }
+            </section>
+
+            <section class="cart-section saved-section" aria-labelledby="savedListsTitle">
+                <div class="cart-section-heading">
+                    <h3 id="savedListsTitle">Saved lists</h3>
+                    @if (SavedLists.Count > 0)
+                    {
+                        <span>@SavedLists.Count</span>
+                    }
+                </div>
+
+                <div class="save-list-form">
+                    <label for="savedListName">Save current cart as</label>
+                    <div class="save-list-controls">
+                        <input id="savedListName"
+                               @bind="NewListName"
+                               @bind:event="oninput"
+                               maxlength="60"
+                               placeholder="e.g. Cross 12"
+                               disabled="@(CartItems.Count == 0 || !_storageReady)" />
+                        <button class="secondary-button"
+                                type="button"
+                                disabled="@(CartItems.Count == 0 ||
+                                            string.IsNullOrWhiteSpace(NewListName) ||
+                                            !_storageReady)"
+                                @onclick="SaveCurrentList">
+                            Save
+                        </button>
+                    </div>
+                </div>
+
+                @if (!_storageReady && string.IsNullOrEmpty(OperationStatus))
+                {
+                    <p class="cart-status">Loading saved lists…</p>
+                }
+                else if (SavedLists.Count == 0 && _storageReady)
+                {
+                    <p class="cart-empty">Saved lists stay in this browser.</p>
+                }
+                else if (SavedLists.Count > 0)
+                {
+                    <ul class="saved-lists">
+                        @foreach (var savedList in SavedLists)
+                        {
+                            <li class="saved-list">
+                                <div class="saved-list-copy">
+                                    <strong>@savedList.Name</strong>
+                                    <span>
+                                        @savedList.Stocks.Count label@(savedList.Stocks.Count == 1 ? "" : "s")
+                                        · @savedList.SavedAt.ToLocalTime().ToString("g")
+                                    </span>
+                                </div>
+                                <div class="saved-list-actions">
+                                    <button class="saved-list-load"
+                                            type="button"
+                                            @onclick="() => AddSavedList(savedList)">
+                                        Add
+                                    </button>
+                                    <button class="saved-list-delete"
+                                            type="button"
+                                            aria-label="Delete saved list @savedList.Name"
+                                            @onclick="() => DeleteSavedList(savedList.Id)">
+                                        Delete
+                                    </button>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(OperationStatus))
+                {
+                    <p class="cart-status" role="status" aria-live="polite">
+                        @OperationStatus
+                    </p>
+                }
+            </section>
+        </div>
+
+        <footer class="cart-footer">
+            <span>@CartItems.Count label@(CartItems.Count == 1 ? "" : "s")</span>
+            <button id="printLabels"
+                    class="action-button cart-print"
+                    type="button"
+                    disabled="@(CartItems.Count == 0)"
+                    data-stocks="@PrintStocksJson">
+                Print labels
+            </button>
+        </footer>
+    </aside>
+}
+
+@code {
+    private static readonly JsonSerializerOptions SavedListJsonOptions =
+        new(JsonSerializerDefaults.Web);
+
+    private IJSObjectReference? _storageModule;
+    private List<SavedLabelList> SavedLists = [];
+    private string NewListName = "";
+    private string OperationStatus = "";
+    private bool IsOpen;
+    private bool _storageReady;
+
+    [Parameter]
+    public IReadOnlyDictionary<string, FlyStock> SelectedStocks { get; set; } =
+        new Dictionary<string, FlyStock>();
+
+    [Parameter]
+    public IReadOnlyDictionary<string, FlyStock> PendingStocks { get; set; } =
+        new Dictionary<string, FlyStock>();
+
+    [Parameter]
+    public EventCallback<IReadOnlyDictionary<string, FlyStock>> AddToSelection { get; set; }
+
+    [Parameter]
+    public EventCallback<IReadOnlyList<FlyStock>> AddSavedStocks { get; set; }
+
+    [Parameter]
+    public EventCallback<string> RemoveStock { get; set; }
+
+    [Parameter]
+    public EventCallback ClearSelection { get; set; }
+
+    private IReadOnlyList<KeyValuePair<string, FlyStock>> CartItems
+    {
+        get
+        {
+            var items = SelectedStocks.ToDictionary(
+                entry => entry.Key,
+                entry => entry.Value,
+                StringComparer.Ordinal);
+            foreach (var (key, stock) in PendingStocks)
+            {
+                items.TryAdd(key, stock);
+            }
+
+            return items.ToArray();
+        }
+    }
+
+    private string PrintStocksJson => JsonSerializer.Serialize(
+        CartItems.Select(item => new
+        {
+            label = StockLabel(item.Value),
+            genotype = item.Value.Genotype
+        }));
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            _storageModule = await JS.InvokeAsync<IJSObjectReference>(
+                "import",
+                "/JS/saved-label-lists.js");
+            var savedListsJson = await _storageModule.InvokeAsync<string>("loadSavedLists");
+            SavedLists = JsonSerializer.Deserialize<List<SavedLabelList>>(
+                savedListsJson,
+                SavedListJsonOptions) ?? [];
+        }
+        catch (JSException exception)
+        {
+            OperationStatus = $"Browser storage is unavailable: {exception.Message}";
+        }
+        catch (JsonException)
+        {
+            OperationStatus = "Saved lists could not be read from this browser.";
+        }
+        finally
+        {
+            _storageReady = true;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void OpenDrawer() => IsOpen = true;
+
+    private void CloseDrawer() => IsOpen = false;
+
+    private Task AddPendingSelection() =>
+        AddToSelection.InvokeAsync(PendingStocks);
+
+    private async Task SaveCurrentList()
+    {
+        var name = NewListName.Trim();
+        if (CartItems.Count == 0 || string.IsNullOrWhiteSpace(name))
+        {
+            return;
+        }
+
+        var savedList = new SavedLabelList(
+            Guid.NewGuid().ToString("N"),
+            name,
+            DateTimeOffset.UtcNow,
+            CartItems.Select(item => item.Value).ToList());
+        var updatedLists = new List<SavedLabelList>(SavedLists) { savedList };
+        if (!await PersistSavedLists(updatedLists))
+        {
+            return;
+        }
+
+        SavedLists = updatedLists;
+        NewListName = "";
+        OperationStatus = $"Saved “{name}”.";
+    }
+
+    private async Task AddSavedList(SavedLabelList savedList)
+    {
+        await AddSavedStocks.InvokeAsync(savedList.Stocks);
+        OperationStatus = $"Added {savedList.Stocks.Count} labels from “{savedList.Name}”.";
+    }
+
+    private async Task DeleteSavedList(string id)
+    {
+        var updatedLists = SavedLists.Where(savedList => savedList.Id != id).ToList();
+        if (updatedLists.Count == SavedLists.Count)
+        {
+            return;
+        }
+
+        if (!await PersistSavedLists(updatedLists))
+        {
+            return;
+        }
+
+        SavedLists = updatedLists;
+        OperationStatus = "Saved list deleted.";
+    }
+
+    private async Task<bool> PersistSavedLists(List<SavedLabelList> lists)
+    {
+        if (_storageModule is null)
+        {
+            OperationStatus = "Browser storage is not ready yet.";
+            return false;
+        }
+
+        try
+        {
+            await _storageModule.InvokeVoidAsync(
+                "storeSavedLists",
+                JsonSerializer.Serialize(lists, SavedListJsonOptions));
+            return true;
+        }
+        catch (JSException exception)
+        {
+            OperationStatus = $"Could not save lists in this browser: {exception.Message}";
+            return false;
+        }
+    }
+
+    private static string StockLabel(FlyStock stock) =>
+        !string.IsNullOrWhiteSpace(stock.Label)
+            ? stock.Label
+            : !string.IsNullOrWhiteSpace(stock.ShortIdentifier)
+                ? stock.ShortIdentifier
+                : "Unnamed stock";
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_storageModule is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _storageModule.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    private sealed record SavedLabelList(
+        string Id,
+        string Name,
+        DateTimeOffset SavedAt,
+        List<FlyStock> Stocks);
+}
