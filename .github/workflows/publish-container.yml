@@ -45,3 +45,63 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+  publish-windows:
+    runs-on: windows-2025
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generate Windows image tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/ravijeyms/fruitflystockapp
+          tags: |
+            type=raw,value=latest-windows-ltsc2025,enable={{is_default_branch}}
+            type=semver,pattern={{version}}-windows-ltsc2025
+            type=semver,pattern={{major}}.{{minor}}-windows-ltsc2025
+
+      - name: Build and publish Windows Server 2025 image
+        shell: pwsh
+        env:
+          IMAGE_TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          $dockerOs = docker info --format '{{.OSType}}'
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+          if ($dockerOs -ne "windows") {
+            throw "Expected a Windows-container Docker daemon, got '$dockerOs'."
+          }
+
+          $tags = @($env:IMAGE_TAGS -split "\r?\n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+          if ($tags.Count -eq 0) {
+            throw "No Windows image tags were generated."
+          }
+
+          docker build --platform windows/amd64 --file Dockerfile.windows --tag $tags[0] .
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
+          foreach ($tag in $tags | Select-Object -Skip 1) {
+            docker tag $tags[0] $tag
+            if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
+            }
+          }
+
+          foreach ($tag in $tags) {
+            docker push $tag
+            if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
+            }
+          }

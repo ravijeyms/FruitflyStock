@@ -1,0 +1,16 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0-nanoserver-ltsc2025 AS build
+WORKDIR C:/src
+
+COPY FruitflyStock.csproj ./
+COPY . ./
+RUN dotnet publish FruitflyStock.csproj -c Release -o C:/app/publish /p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-nanoserver-ltsc2025 AS runtime
+WORKDIR C:/app
+COPY --from=build C:/app/publish/ ./
+
+ENV ASPNETCORE_HTTP_PORTS=8080
+EXPOSE 8080
+USER ContainerUser
+
+ENTRYPOINT ["dotnet", "FruitflyStock.dll"]
