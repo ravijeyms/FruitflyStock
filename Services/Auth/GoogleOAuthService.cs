@@ -180,15 +180,16 @@ public sealed class GoogleOAuthService(
 	private static string ValidatePopupRedirectUri(string redirectUri)
 	{
 		if (!Uri.TryCreate(redirectUri, UriKind.Absolute, out var uri) ||
-			(uri.Scheme != Uri.UriSchemeHttps &&
-			 !(uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback)) ||
+			uri.Scheme != Uri.UriSchemeHttps ||
+			!uri.IsDefaultPort ||
+			!string.Equals(uri.Host, "ffs.ravijey.com", StringComparison.OrdinalIgnoreCase) ||
 			uri.AbsolutePath != "/" ||
 			!string.IsNullOrEmpty(uri.Query) ||
 			!string.IsNullOrEmpty(uri.Fragment) ||
 			!string.IsNullOrEmpty(uri.UserInfo))
 		{
 			throw new ArgumentException(
-				"OAuth popup redirect URI must be an HTTPS origin (or a localhost HTTP origin).",
+				"OAuth popup redirect URI must be https://ffs.ravijey.com.",
 				nameof(redirectUri));
 		}
 

@@ -23,14 +23,13 @@ and set up Google Picker credentials.
    spreadsheets in Picker and read their contents.
 5. In **Clients**, create an OAuth client ID with application type **Web
    application**. Add the app's origin under **Authorized JavaScript origins**:
-   - Local Docker setup: `http://localhost:8080`
-   - Deployed app: `https://your-domain`
+   - This Docker app: `https://ffs.ravijey.com`
 
    Use the origin only: no path or trailing slash. This app uses Google's
    popup-based OAuth flow, so configure JavaScript origins rather than adding a
-   redirect URI. If you change the local `HOST_PORT` below, use that port here
-   instead. Save the client ID and client secret for the environment setup
-   below. Keep the client secret private.
+   redirect URI. This build rejects requests using any other hostname,
+   including localhost and IP addresses. Save the client ID and client secret
+   for the environment setup below. Keep the client secret private.
 
    Testing mode only allows listed test users. Before opening an external app
    to general users, publish it and complete Google's OAuth verification if
@@ -51,9 +50,7 @@ the next step is for Picker.
 1. In **APIs & Services → Credentials**, create an **API key**.
 2. Restrict the key:
    - Under **Application restrictions**, choose **Websites** and add the
-     browser referrer for the app. For the local Docker setup, add
-     `http://localhost:8080/*`. For deployment, add
-     `https://your-domain/*`.
+     browser referrer `https://ffs.ravijey.com/*`.
    - Under **API restrictions**, choose **Restrict key** and select **Google
      Picker API**.
 3. Find the project's **Project number** on the project dashboard. This number
@@ -85,9 +82,8 @@ Use the OAuth client ID and secret from step 1, the restricted API key from
 step 3, and the numeric project number from the same Cloud project. Do not add
 quotes around the values. The root `.env` file is ignored by Git; do not commit
 it or share its client secret. It is also excluded from the Docker build
-context. To use a different local port, change `HOST_PORT` (for example,
-`HOST_PORT=8090`) and allow that port in the API-key website restriction
-(`http://localhost:8090/*`).
+context. `HOST_PORT` controls the host-side port used by the HTTPS reverse
+proxy; it does not change the required public origin.
 
 ## 5. Start the app
 
@@ -106,18 +102,26 @@ When you're ready to run it, use:
 docker compose up
 ```
 
-Open [http://localhost:8080](http://localhost:8080), or use the port set by
-`HOST_PORT`. Docker Compose maps that host port to port `8080` inside the
-container and provides the four Google values to the server as .NET
-configuration. The Google values are required; `HOST_PORT` is optional.
+To rebuild and replace an already-running container in one step, use:
+
+```sh
+docker compose up --build --force-recreate
+```
+
+`docker compose build` by itself only creates an image; it does not replace a
+container that is already running.
+
+Open [https://ffs.ravijey.com](https://ffs.ravijey.com). DNS and an HTTPS
+reverse proxy must route that hostname to the host port set by `HOST_PORT`;
+the proxy must preserve the `ffs.ravijey.com` Host header. Docker Compose maps
+that host port to port `8080` inside the container and provides the four Google
+values to the server as .NET configuration. The Google values are required;
+`HOST_PORT` is optional.
 
 `HOST_PORT` only changes the host-side port mapping; the app continues to
-listen on port `8080` inside the container. A domain is not needed to boot the
-app. For deployment, use a Kubernetes Service and Ingress (or another reverse
-proxy) to expose the container, terminate HTTPS, and route your domain to it.
-Update both the OAuth **Authorized JavaScript origins** and API-key website
-restrictions to match the public HTTPS URL. Keep the OAuth client secret in
-the server's environment, not in browser code.
+listen on port `8080` inside the container. Host filtering only accepts
+`ffs.ravijey.com`; direct access through localhost or an IP address is rejected.
+Keep the OAuth client secret in the server's environment, not in browser code.
 
 ## Publish and run the image from GitHub Container Registry
 
@@ -150,11 +154,12 @@ services:
       Google__AppId: "their-google-project-number"
 ```
 
-They can start it with `docker compose up -d` from that folder and visit
-`http://localhost:8090`. The left port can be changed; the right side must
-remain `8080`. These settings are supplied when the container starts and are
-not stored in the image. Keep the Compose file private because it contains the
-OAuth client secret.
+They can start it with `docker compose up -d` from that folder, but this
+temporary build only accepts `ffs.ravijey.com`; direct localhost/IP access and
+other hostnames are rejected. The left port can be changed; the right side
+must remain `8080`. These settings are supplied when the container starts and
+are not stored in the image. Keep the Compose file private because it contains
+the OAuth client secret.
 
 ## 6. Use the app
 
@@ -168,9 +173,9 @@ OAuth client secret.
 
 ## Troubleshooting
 
-- **OAuth origin error:** Make sure the exact app origin is listed under the
-  OAuth client's **Authorized JavaScript origins**. The local origin includes
-  the value of `HOST_PORT` (default `8080`).
+- **OAuth origin error:** Make sure `https://ffs.ravijey.com` is listed under
+  the OAuth client's **Authorized JavaScript origins** and that the browser is
+  using that exact HTTPS origin.
 - **Google sign-in unavailable:** Confirm the client ID is set in `.env` and
   the signed-in Google account is listed as a test user if the consent screen
   is in Testing.
@@ -178,5 +183,14 @@ OAuth client secret.
   API key's website restriction matches the browser URL, and its API
   restriction includes Google Picker API. Also check that `GOOGLE_APP_ID` is
   the numeric project number.
+- **Antiforgery token could not be decrypted / key not found:** The Compose
+  setup persists ASP.NET Core Data Protection keys across container recreation.
+  After the first deployment with this volume, clear site data for the app's
+  origin once so the browser drops cookies protected by the previous key.
+- **Buttons do not respond or Blazor reports a startup error:** Rebuild and
+  recreate the container with `docker compose up --build --force-recreate`.
+  In the browser's Network panel, confirm `/_framework/blazor.web.js` returns
+  HTTP 200; a missing script or failed Blazor connection prevents interactive
+  buttons from working.
 - **Spreadsheets cannot be read:** Confirm that the Google Sheets API is
   enabled and that sign-in was granted the requested scopes.
