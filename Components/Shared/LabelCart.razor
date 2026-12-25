@@ -173,14 +173,25 @@
         </div>
 
         <footer class="cart-footer">
-            <span>@CartItems.Count label@(CartItems.Count == 1 ? "" : "s")</span>
-            <button id="printLabels"
+            <div class="cart-export-summary">
+                <span>@CartItems.Count label@(CartItems.Count == 1 ? "" : "s")</span>
+                <label for="labelCopies">Copies each</label>
+                <input id="labelCopies"
+                       type="number"
+                       min="1"
+                       max="999"
+                       value="@CopiesPerLabel"
+                       @onchange="UpdateCopies" />
+            </div>
+            <button id="exportLabels"
                     class="action-button cart-print"
                     type="button"
                     disabled="@(CartItems.Count == 0)"
-                    data-stocks="@PrintStocksJson">
-                Print labels
+                    data-stocks="@PrintStocksJson"
+                    data-copies="@CopiesPerLabel">
+                Download labels
             </button>
+            <p id="labelExportStatus" class="cart-export-status" role="status" aria-live="polite"></p>
         </footer>
     </aside>
 }
@@ -193,6 +204,7 @@
     private List<SavedLabelList> SavedLists = [];
     private string NewListName = "";
     private string OperationStatus = "";
+    private int CopiesPerLabel = 1;
     private bool IsOpen;
     private bool _storageReady;
 
@@ -237,8 +249,17 @@
         CartItems.Select(item => new
         {
             label = StockLabel(item.Value),
-            genotype = item.Value.Genotype
+            genotype = item.Value.Genotype,
+            identifier = item.Value.ShortIdentifier
         }));
+
+    private void UpdateCopies(ChangeEventArgs args)
+    {
+        if (int.TryParse(args.Value?.ToString(), out var copies))
+        {
+            CopiesPerLabel = Math.Clamp(copies, 1, 999);
+        }
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

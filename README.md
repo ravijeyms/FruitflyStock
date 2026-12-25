@@ -172,7 +172,9 @@ the OAuth client secret.
 4. All loaded stocks appear when the search is blank. Enter a search term to
    filter results, or open **Common terms** on the right to add a suggested
    term. Select results with their checkboxes. Open **Label cart** in the
-   top-right corner to review, remove, or print labels.
+   top-right corner to review or remove labels. Choose **Copies each** and
+   select **Download labels** to export template-style PNG sheets. One sheet
+   downloads as a PNG image; multiple sheets download together in a ZIP file.
 5. To reuse a collection, enter a name under **Save current cart as**. Saved
    lists stay in this browser. Use **Add** to merge a saved list into the
    current cart, or **Delete** to remove a saved list.
